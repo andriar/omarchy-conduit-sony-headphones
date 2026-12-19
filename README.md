@@ -37,7 +37,7 @@ The screenshots use made-up data from a stand-in `sonyeq`, not a real headset.
 
 ## Requirements
 
-- Omarchy with shell plugins (the `omarchy plugin` command).
+- Omarchy 4.0 or newer, with shell plugins (the `omarchy plugin` command). Tested only on Omarchy 4.0.0-alpha; older releases are untested.
 - [`sonyeq`](https://github.com/andriar/sony-headphones-linux), which needs Python 3.10+ and BlueZ (Omarchy ships BlueZ).
 - A Sony headset that is **paired and connected** in Bluetooth.
 - `wl-clipboard` (only for the "copy the install command" button; Omarchy ships it).
