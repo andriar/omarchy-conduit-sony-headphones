@@ -8,7 +8,7 @@ Part of the [Conduit](https://github.com/andriar/omarchy-conduit) family: it use
 
 > The popup follows the language you pick under Omarchy's **Setup > Language**. English and Indonesian are included; adding another is one small JSON file (see [CONTRIBUTING.md](CONTRIBUTING.md#translations)).
 
-> **Status: 0.2.0.** The plugin id is now `conduit.sony-headphones` (it was `sony.headphones`): remove the old entry from the bar and put the new one with `omarchy bar put conduit.sony-headphones`. Tested against a stand-in `sonyeq` and against the real `sonyeq` with no headset connected. It has not been run against a real headset yet; reports from real devices are welcome (see [Supported headsets](#supported-headsets)).
+> **Status: 0.4.0.** The plugin id is now `io.github.andriar.conduit-sony-headphones` (it was `sony.headphones`, then `conduit.sony-headphones`): remove the old entry from the bar and put the new one with `omarchy bar put io.github.andriar.conduit-sony-headphones`. Tested against a stand-in `sonyeq` and against the real `sonyeq` with no headset connected. It has not been run against a real headset yet; reports from real devices are welcome (see [Supported headsets](#supported-headsets)).
 
 ## Screenshots
 
@@ -57,10 +57,10 @@ omarchy plugin add https://github.com/andriar/omarchy-conduit-sony-headphones.gi
 The widget lands on the right side of the bar. Move it wherever you like:
 
 ```bash
-omarchy bar move conduit.sony-headphones --after omarchy.bluetooth
+omarchy bar move io.github.andriar.conduit-sony-headphones --after omarchy.bluetooth
 ```
 
-Update or remove it with `omarchy plugin update conduit.sony-headphones` and `omarchy plugin remove conduit.sony-headphones`.
+Update or remove it with `omarchy plugin update io.github.andriar.conduit-sony-headphones` and `omarchy plugin remove io.github.andriar.conduit-sony-headphones`.
 
 If you install `sonyeq` somewhere unusual, set **Path to sonyeq** (below). The widget already looks in `PATH`, `~/.local/bin` and the default `pipx` folders.
 
@@ -79,7 +79,7 @@ Esc closes the popup; Tab moves to the neighbouring bar panel. The slider, selec
 
 ### Settings
 
-Set them with `omarchy bar set conduit.sony-headphones <setting> <value>`, for example `omarchy bar set conduit.sony-headphones lowBatteryPercent 20` (`omarchy bar get conduit.sony-headphones <setting>` reads one back):
+Set them with `omarchy bar set io.github.andriar.conduit-sony-headphones <setting> <value>`, for example `omarchy bar set io.github.andriar.conduit-sony-headphones lowBatteryPercent 20` (`omarchy bar get io.github.andriar.conduit-sony-headphones <setting>` reads one back):
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -116,7 +116,7 @@ Changes made while another one is still being written wait in line, in order, ne
 | `Headset not connected` | Turn the headset on and connect it in Bluetooth. If it was never paired, pair it first. |
 | `Another program is using the headset` | Close the Sony app on your phone, or wait for another `sonyeq` command to finish. The widget keeps the last values and tries again. |
 | `Could not reach the headset` | Run `sonyeq status` in a terminal to see the full message. |
-| The widget shows but nothing changes | `omarchy plugin list` should show `conduit.sony-headphones` as enabled; `omarchy restart shell` reloads the shell. |
+| The widget shows but nothing changes | `omarchy plugin list` should show `io.github.andriar.conduit-sony-headphones` as enabled; `omarchy restart shell` reloads the shell. |
 
 ## Supported headsets
 

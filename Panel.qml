@@ -18,8 +18,8 @@ import "Model.js" as Model
 // so the widget, the app and your own `sonyeq` commands take turns.
 Panel {
   id: root
-  moduleName: "conduit.sony-headphones"
-  ipcTarget: "conduit.sony-headphones"
+  moduleName: "io.github.andriar.conduit-sony-headphones"
+  ipcTarget: "io.github.andriar.conduit-sony-headphones"
 
   readonly property int refreshSec: Model.clampSetting(setting("refreshIntervalSec", 60), 10, 600, 60)
   readonly property int lowBatteryPercent: Model.clampSetting(setting("lowBatteryPercent", 15), 0, 50, 15)
