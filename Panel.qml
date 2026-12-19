@@ -18,8 +18,8 @@ import "Model.js" as Model
 // so the widget, the app and your own `sonyeq` commands take turns.
 Panel {
   id: root
-  moduleName: "sony.headphones"
-  ipcTarget: "sony.headphones"
+  moduleName: "conduit.sony-headphones"
+  ipcTarget: "conduit.sony-headphones"
 
   readonly property int refreshSec: Model.clampSetting(setting("refreshIntervalSec", 60), 10, 600, 60)
   readonly property int lowBatteryPercent: Model.clampSetting(setting("lowBatteryPercent", 15), 0, 50, 15)
@@ -75,7 +75,7 @@ Panel {
   }
 
   function bandLabel(name) {
-    return name === "clear-bass" ? strings.t("eq.clearBass") : Model.bandLabel(name)
+    return name === "clear-bass" ? strings.t("eq.clearBassShort") : Model.bandLabel(name)
   }
 
   function batteryText(b) {
@@ -291,7 +291,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: panel.loadedContent
-    contentWidth: panel.fittedContentWidth(Style.space(360))
+    contentWidth: panel.fittedContentWidth(Style.space(392))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight, Style.space(640))
 
     content: PanelKeyCatcher {
@@ -339,13 +339,8 @@ Panel {
               textFormat: Text.PlainText
               width: parent.width
               elide: Text.ElideRight
-              // Model name and battery: "WH-1000XM5 · 84%".
-              text: {
-                var parts = []
-                if (root.snap.name !== "") parts.push(root.snap.name)
-                if (root.snap.battery) parts.push(root.batteryText(root.snap.battery))
-                return parts.join(" · ")
-              }
+              // Model name; the battery has its own gauge below.
+              text: root.snap.name
               color: root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.bodySmall
@@ -362,6 +357,36 @@ Panel {
             foreground: root.foreground
             fontFamily: root.fontFamily
             onClicked: root.refresh()
+          }
+        }
+
+        // Battery: dot numeral and gauge, with a word for charging or low.
+        Item {
+          visible: root.ready && root.snap.battery !== null && root.snap.battery !== undefined
+          width: parent.width
+          height: battery.implicitHeight + Style.space(4)
+
+          ConduitBattery {
+            id: battery
+            x: column.inset
+            percent: root.snap.battery ? root.snap.battery.percent : -1
+            charging: root.snap.battery ? root.snap.battery.charging : false
+            lowPercent: root.lowBatteryPercent
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            accessibleText: root.snap.battery ? root.batteryText(root.snap.battery) : ""
+          }
+
+          Text {
+            anchors.left: battery.right
+            anchors.leftMargin: Style.space(16)
+            anchors.verticalCenter: battery.verticalCenter
+            textFormat: Text.PlainText
+            text: root.snap.battery && root.snap.battery.charging ? strings.t("battery.charging")
+              : (root.snap.battery && root.snap.battery.percent <= root.lowBatteryPercent ? strings.t("battery.low") : "")
+            color: root.dim
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
           }
         }
 
@@ -467,10 +492,9 @@ Panel {
             width: parent.width
             height: modeGroup.implicitHeight
 
-            ButtonGroup {
+            ConduitSegmented {
               id: modeGroup
               x: column.inset
-              focusable: false
               foreground: root.foreground
               fontFamily: root.fontFamily
               options: [
@@ -513,16 +537,17 @@ Panel {
                 width: Style.space(24)
                 horizontalAlignment: Text.AlignRight
                 textFormat: Text.PlainText
-                text: Commons.I18n.formatNumber(Math.round(levelSlider.dragging ? levelSlider.liveValue : root.shownLevel))
+                text: Commons.I18n.formatNumber(Math.round(levelSlider.shown))
                 color: root.foreground
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.bodySmall
                 font.bold: true
               }
 
-              PanelSlider {
+              ConduitSlider {
                 id: levelSlider
-                bar: root.bar
+                foreground: root.foreground
+                accessibleName: strings.t("nc.level")
                 anchors.left: levelLabel.right
                 anchors.leftMargin: Style.space(10)
                 anchors.right: levelValue.left
@@ -531,7 +556,6 @@ Panel {
                 minimum: 1
                 maximum: 20
                 step: 1
-                integer: true
                 value: root.shownLevel
                 onReleased: function(v) { root.setLevel(Math.round(v)) }
               }
@@ -572,7 +596,7 @@ Panel {
                 }
               }
 
-              ToggleSwitch {
+              ConduitSwitch {
                 id: voiceSwitch
                 anchors.right: parent.right
                 anchors.rightMargin: column.inset
@@ -617,20 +641,15 @@ Panel {
             }
           }
 
-          Repeater {
-            model: root.eqState ? root.eqState.bands : []
-
-            delegate: BandRow {
-              required property var modelData
-              x: column.inset
-              width: column.width - column.inset * 2
-              bar: root.bar
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-              label: root.bandLabel(modelData.name)
-              db: root.shownDb(modelData.name, modelData.db)
-              onCommitted: function(v) { root.setBand(modelData.name, v) }
-            }
+          ConduitEqColumns {
+            x: column.inset
+            width: column.width - column.inset * 2
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            bands: root.eqState ? root.eqState.bands.map(function(b) {
+              return { label: root.bandLabel(b.name), db: root.shownDb(b.name, b.db) }
+            }) : []
+            onCommitted: function(i, v) { root.setBand(root.eqState.bands[i].name, v) }
           }
 
           Item { width: 1; height: Style.space(2) }

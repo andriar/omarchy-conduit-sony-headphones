@@ -16,9 +16,9 @@ Thanks for helping. A few ground rules keep this small project tidy.
 Clone the repo straight into the plugin folder (Omarchy watches that folder), then enable it:
 
 ```bash
-git clone https://github.com/<you>/omarchy-sony-headphones.git ~/.config/omarchy/plugins/sony.headphones
-omarchy plugin enable sony.headphones
-omarchy plugin validate ~/.config/omarchy/plugins/sony.headphones
+git clone https://github.com/<you>/omarchy-conduit-sony-headphones.git ~/.config/omarchy/plugins/conduit.sony-headphones
+omarchy plugin enable conduit.sony-headphones
+omarchy plugin validate ~/.config/omarchy/plugins/conduit.sony-headphones
 ```
 
 Omarchy does not always pick up changes to a plugin's QML on save. If a change does not show up, run `omarchy restart shell`.

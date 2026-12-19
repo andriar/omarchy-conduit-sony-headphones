@@ -28,7 +28,7 @@ while IFS= read -r entry; do
   [[ -f $entry ]] || fail "manifest entry point not found: $entry"
 done < <(jq -r '.entryPoints | to_entries[] | .value' manifest.json)
 
-for f in Panel.qml BandRow.qml Model.js scripts/sony.sh; do
+for f in Panel.qml ConduitButton.qml ConduitSwitch.qml ConduitSlider.qml ConduitSegmented.qml ConduitEqColumns.qml ConduitBattery.qml ConduitDotNumeral.qml Glyphs.js Model.js scripts/sony.sh; do
   [[ -f $f ]] || fail "missing $f"
 done
 

@@ -26,3 +26,13 @@ jobs:
         env:
           REQUIRE_QMLLINT: "1"
         run: scripts/check.sh
+
+  hygiene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+      - name: Leak check (secrets, e-mails, private name list, images, key files)
+        env:
+          HYGIENE_DENYLIST: ${{ vars.HYGIENE_DENYLIST }}
+        run: bash scripts/hygiene.sh
