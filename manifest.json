@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "conduit.sony-headphones",
   "name": "Sony Headphones",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "andriar",
   "license": "MIT",
   "description": "Sony headphones in the Omarchy bar: battery, noise canceling, ambient sound and the equalizer, through sonyeq.",

@@ -1426,6 +1426,17 @@ var ICONS = {
  ]
 }
 
+// BAR_ICONS are 6 x 6, for the bar: at a 2 px pitch they paint 12 px, the size of the bar's icons, so every
+// dot lands on a pixel. Only the lit dots are drawn. Each state is its own pattern and the dots morph between them.
+var BAR_ICONS = {
+ "shield-on": [".####.", "#....#", "#.##.#", "#.##.#", ".#..#.", "..##.."],
+ "shield-off": [".####.", "#....#", "#....#", "#....#", ".#..#.", "..##.."],
+ "tunnel": ["....#.", "######", "....#.", ".#....", "######", ".#...."],
+ "headphones-on": [".####.", "#....#", "#....#", "##..##", "##..##", ".#..#."],
+ "headphones-off": [".####.", "#....#", "#....#", "#....#", "#....#", ".#..#."],
+ "dot": ["......", "..##..", ".####.", ".####.", "..##..", "......"]
+}
+
 // Rows of a text made of numerals, side by side with one empty column between glyphs.
 // Unknown characters are skipped. Returns ["#...", ...] 7 rows.
 function textRows(text) {
