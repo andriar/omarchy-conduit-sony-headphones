@@ -40,5 +40,7 @@
   "status.failedNoReason": "Perubahan itu tidak diterapkan.",
   "notify.low.title": "Baterai headphone hampir habis",
   "notify.low.body": "%1 tersisa %2%.",
-  "notify.low.fallbackName": "Headphone kamu"
+  "notify.low.fallbackName": "Headphone kamu",
+  "eq.clearBassShort": "Bass",
+  "battery.low": "Rendah"
 }

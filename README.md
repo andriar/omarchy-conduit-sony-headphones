@@ -1,14 +1,14 @@
-# Sony Headphones for Omarchy
+# Conduit Sony Headphones for Omarchy
 
 **Sony headphones in the [Omarchy](https://omarchy.org) bar.** See the battery, switch between noise canceling, ambient sound and off, and tune the equalizer, without the phone app.
 
 It is a bar widget plus a popup. It talks to the headset through [`sonyeq`](https://github.com/andriar/sony-headphones-linux) (the command-line tool from `sony-headphones-linux`), so there is no daemon and no extra service. Settings are written to the headset itself, so they stay in effect on your phone and other devices.
 
-Unofficial project, not affiliated with or endorsed by Sony.
+Part of the [Conduit](https://github.com/andriar/omarchy-conduit) family: it uses the Conduit Dot look (soft fills instead of outlines, dots as the signature) and the shared UI kit, pinned by `ui.lock`. Unofficial project, not affiliated with or endorsed by Sony.
 
 > The popup follows the language you pick under Omarchy's **Setup > Language**. English and Indonesian are included; adding another is one small JSON file (see [CONTRIBUTING.md](CONTRIBUTING.md#translations)).
 
-> **Status: 0.1.0.** Tested against a stand-in `sonyeq` and against the real `sonyeq` with no headset connected. It has not been run against a real headset yet; reports from real devices are welcome (see [Supported headsets](#supported-headsets)).
+> **Status: 0.2.0.** The plugin id is now `conduit.sony-headphones` (it was `sony.headphones`): remove the old entry from the bar and put the new one with `omarchy bar put conduit.sony-headphones`. Tested against a stand-in `sonyeq` and against the real `sonyeq` with no headset connected. It has not been run against a real headset yet; reports from real devices are welcome (see [Supported headsets](#supported-headsets)).
 
 ## Screenshots
 
@@ -18,7 +18,7 @@ Unofficial project, not affiliated with or endorsed by Sony.
     <td align="center"><img src="docs/disconnected.png" alt="The popup when the headset is not connected" width="300"></td>
   </tr>
   <tr>
-    <td align="center">Ambient sound and the equalizer</td>
+    <td align="center">Ambient sound, battery gauge and the equalizer as dot columns</td>
     <td align="center">No headset connected</td>
   </tr>
 </table>
@@ -27,10 +27,10 @@ The screenshots use made-up data from a stand-in `sonyeq`, not a real headset.
 
 ## Features
 
-- **Battery in the bar**, next to the icon (`84%`), with a notification when it drops to a level you choose (15% by default).
-- **Noise control**: Noise canceling, Ambient sound or Off. In ambient mode you also get the ambient level (1 to 20) and **Focus on voice**.
+- **Battery** in the bar next to the icon (`84%`) and in the popup as a dot numeral with a ten-dot gauge (rings when low, a blinking dot while charging), with a notification when it drops to a level you choose (15% by default).
+- **Noise control**: Noise canceling, Ambient sound or Off. In ambient mode you also get the ambient level (1 to 20, a dot slider) and **Focus on voice**.
 - **Right-click the icon** to switch noise control off, and right-click again to go back to the mode you used last.
-- **Equalizer**: pick a preset, or move the bands (the headset reports which ones it has; a WH-1000XM5 has six). Moving a band saves the curve to the Custom preset, as the phone app does.
+- **Equalizer**: pick a preset, or drag the dot columns (or focus one and use the arrow keys) (the headset reports which ones it has; a WH-1000XM5 has six). Moving a band saves the curve to the Custom preset, as the phone app does.
 - The icon is **accent-colored while noise cancelling or ambient sound is on**, and dim when there is no headset to talk to. The tooltip says what is going on: `Sony Headphones · WH-1000XM5 · Noise canceling · 84%`.
 - When something is wrong the popup says what and what to do next: `sonyeq` not installed, headset not connected, headset busy, or sonyeq's own message.
 - Features the headset does not report are hidden instead of shown broken.
@@ -51,16 +51,16 @@ Close the Sony app on your phone while you use this: the headset only takes one 
 pipx install git+https://github.com/andriar/sony-headphones-linux
 
 # The widget
-omarchy plugin add https://github.com/andriar/omarchy-sony-headphones.git --enable
+omarchy plugin add https://github.com/andriar/omarchy-conduit-sony-headphones.git --enable
 ```
 
 The widget lands on the right side of the bar. Move it wherever you like:
 
 ```bash
-omarchy bar move sony.headphones --after omarchy.bluetooth
+omarchy bar move conduit.sony-headphones --after omarchy.bluetooth
 ```
 
-Update or remove it with `omarchy plugin update sony.headphones` and `omarchy plugin remove sony.headphones`.
+Update or remove it with `omarchy plugin update conduit.sony-headphones` and `omarchy plugin remove conduit.sony-headphones`.
 
 If you install `sonyeq` somewhere unusual, set **Path to sonyeq** (below). The widget already looks in `PATH`, `~/.local/bin` and the default `pipx` folders.
 
@@ -70,16 +70,16 @@ If you install `sonyeq` somewhere unusual, set **Path to sonyeq** (below). The w
 |---|---|
 | Left-click the icon | Open the popup |
 | Right-click the icon | Noise control off, and back to the last mode |
-| Noise control buttons | Noise canceling, Ambient sound, Off |
+| Noise control selector | Noise canceling, Ambient sound, Off |
 | Ambient level, Focus on voice | Shown only in ambient mode |
-| Equalizer preset and bands | Preset list, and one slider per band (-10 to +10 dB) |
+| Equalizer preset and bands | Preset list, and one dot column per band (-10 to +10 dB); one write when you let go |
 | Refresh button | Read the headset again (it also refreshes every time the popup opens) |
 
-Esc closes the popup; Tab moves to the neighbouring bar panel. The controls themselves are mouse-driven for now (see [Roadmap](#roadmap)).
+Esc closes the popup; Tab moves to the neighbouring bar panel. The slider, selector and equalizer columns also take the keyboard once focused (arrows, Page Up and Page Down, Home and End); cursor navigation through the whole popup is still on the [Roadmap](#roadmap).
 
 ### Settings
 
-Set them with `omarchy bar set sony.headphones <setting> <value>`, for example `omarchy bar set sony.headphones lowBatteryPercent 20` (`omarchy bar get sony.headphones <setting>` reads one back):
+Set them with `omarchy bar set conduit.sony-headphones <setting> <value>`, for example `omarchy bar set conduit.sony-headphones lowBatteryPercent 20` (`omarchy bar get conduit.sony-headphones <setting>` reads one back):
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -116,7 +116,7 @@ Changes made while another one is still being written wait in line, in order, ne
 | `Headset not connected` | Turn the headset on and connect it in Bluetooth. If it was never paired, pair it first. |
 | `Another program is using the headset` | Close the Sony app on your phone, or wait for another `sonyeq` command to finish. The widget keeps the last values and tries again. |
 | `Could not reach the headset` | Run `sonyeq status` in a terminal to see the full message. |
-| The widget shows but nothing changes | `omarchy plugin list` should show `sony.headphones` as enabled; `omarchy restart shell` reloads the shell. |
+| The widget shows but nothing changes | `omarchy plugin list` should show `conduit.sony-headphones` as enabled; `omarchy restart shell` reloads the shell. |
 
 ## Supported headsets
 
