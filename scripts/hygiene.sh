@@ -39,7 +39,7 @@ fi
 
 # 4. images only where expected
 while IFS= read -r -d '' f; do
-  case $f in docs/*|design/*|theme/backgrounds/*|*/docs/*) ;; *) bad "image outside docs/, design/ or theme/backgrounds/: $f" ;; esac
+  case $f in docs/*|design/*|theme/backgrounds/*|*/docs/*|preview.png|preview.jpg|preview.webp) ;; *) bad "image outside docs/, design/, theme/backgrounds/ or a root preview.png: $f" ;; esac
 done < <(files | grep -z -i -E '\.(png|jpe?g|gif|webp|bmp|tiff?|pdf)$' || true)
 
 # 5. files that must not be committed
