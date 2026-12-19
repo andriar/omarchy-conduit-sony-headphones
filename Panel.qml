@@ -51,6 +51,9 @@ Panel {
   readonly property bool shownVoice: pending.voice !== undefined ? pending.voice : (nc ? nc.voice : false)
   readonly property string shownPreset: pending.preset !== undefined ? pending.preset : (eqState ? eqState.preset : "")
 
+  // True on a left or right bar. The percentage next to the icon does not fit in a 28 px wide bar, so it is
+  // left out there (it stays in the tooltip).
+  readonly property bool vertical: bar ? bar.vertical : false
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   readonly property color dim: Qt.darker(foreground, 1.55)
@@ -272,7 +275,7 @@ Panel {
     bar: root.bar
     icon: Model.noiseActive(root.snap) ? "headphones-on" : "headphones-off"
     // On a vertical bar the percentage would not fit beside the icon; it stays in the tooltip.
-    labelText: (root.bar && root.bar.vertical) ? "" : Model.barLabel(root.snap, root.showBattery)
+    labelText: root.vertical ? "" : Model.barLabel(root.snap, root.showBattery)
     active: Model.noiseActive(root.snap)
     opacity: root.ready ? 1.0 : 0.5
     tooltipText: root.tip
