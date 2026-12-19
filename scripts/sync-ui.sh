@@ -18,7 +18,7 @@ curl -fsSL "$base/ui.lock" -o "$tmp/ui.lock" || fail "could not download ui.lock
 
 files=()
 while read -r _ file; do
-  [[ $file =~ ^Conduit[A-Za-z0-9]*\.qml$ ]] || fail "unexpected file name in ui.lock: $file"
+  [[ $file =~ ^(Conduit[A-Za-z0-9]*\.qml|Glyphs\.js)$ ]] || fail "unexpected file name in ui.lock: $file"
   curl -fsSL "$base/$file" -o "$tmp/$file" || fail "could not download $file"
   files+=("$file")
 done < <(grep -E '^[0-9a-f]{64}  ' "$tmp/ui.lock")

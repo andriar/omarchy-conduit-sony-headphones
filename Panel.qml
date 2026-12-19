@@ -266,14 +266,14 @@ Panel {
 
   // ---- bar icon --------------------------------------------------------------
 
-  BarIconButton {
+  ConduitBarIcon {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: ""
-    labelText: Model.barLabel(root.snap, root.showBattery)
+    icon: Model.noiseActive(root.snap) ? "headphones-on" : "headphones-off"
+    // On a vertical bar the percentage would not fit beside the icon; it stays in the tooltip.
+    labelText: (root.bar && root.bar.vertical) ? "" : Model.barLabel(root.snap, root.showBattery)
     active: Model.noiseActive(root.snap)
-    activeColor: Commons.Color.accent
     opacity: root.ready ? 1.0 : 0.5
     tooltipText: root.tip
     onPressed: function(buttonCode) {
@@ -347,12 +347,12 @@ Panel {
             }
           }
 
-          PanelActionButton {
+          ConduitIconButton {
             id: refreshButton
             anchors.right: parent.right
             anchors.rightMargin: column.inset - Style.space(4)
             anchors.verticalCenter: parent.verticalCenter
-            iconText: ""
+            icon: "refresh"
             tooltipText: strings.t("tip.refresh")
             foreground: root.foreground
             fontFamily: root.fontFamily
@@ -459,12 +459,12 @@ Panel {
               font.pixelSize: Style.font.bodySmall
             }
 
-            PanelActionButton {
+            ConduitIconButton {
               id: copyButton
               anchors.right: parent.right
               anchors.rightMargin: column.inset - Style.space(4)
               anchors.verticalCenter: parent.verticalCenter
-              iconText: ""
+              icon: "copy"
               tooltipText: strings.t("tip.copy")
               foreground: root.foreground
               fontFamily: root.fontFamily
