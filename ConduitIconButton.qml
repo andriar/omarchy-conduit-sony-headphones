@@ -5,7 +5,8 @@ import qs.Commons as Commons
 
 // A round icon button for popup headers and rows, with a dot icon (ConduitDotIcon, 11 x 11 dots).
 // No outline: a soft ink tint on hover (6 %), 12 % while pressed, press scale 0.97. `icon` is a key of
-// Glyphs.ICONS; change it and the dots morph. Keyboard focus is a 2 px ring. Set `tooltipText` for the hover label.
+// Glyphs.ICONS; change it and the dots morph. Set `busy` while the work it started runs: the icon turns in
+// quarter steps (so the dots stay on the grid), always completes a full turn, and clicks are ignored. Keyboard focus is a 2 px ring. Set `tooltipText` for the hover label.
 Item {
   id: root
 
@@ -16,7 +17,26 @@ Item {
   property bool focusable: false
   property real size: Style.space(34)
 
+  property bool busy: false
+
   signal clicked()
+
+  // Latched: work that ends at once still shows one full turn.
+  property bool turning: false
+  property int step: 0
+  function activate() { if (!busy && !turning) clicked() }
+  onBusyChanged: if (busy && Style.duration(1) > 0) turning = true
+
+  Timer {
+    interval: 120
+    repeat: true
+    running: root.turning && root.visible
+    onTriggered: {
+      root.step++
+      if (!root.busy && root.step % 4 === 0) root.turning = false
+    }
+    onRunningChanged: if (!running) { root.turning = false; root.step = 0 }
+  }
 
   readonly property bool hot: mouse.containsMouse && enabled
   readonly property bool down: mouse.pressed && enabled
@@ -28,9 +48,10 @@ Item {
   activeFocusOnTab: focusable
   Accessible.role: Accessible.Button
   Accessible.name: root.tooltipText
-  Keys.onReturnPressed: root.clicked()
-  Keys.onEnterPressed: root.clicked()
-  Keys.onSpacePressed: root.clicked()
+  Keys.onReturnPressed: root.activate()
+  Keys.onEnterPressed: root.activate()
+  Keys.onSpacePressed: root.activate()
+  Component.onCompleted: if (busy && Style.duration(1) > 0) turning = true
 
   Behavior on scale { NumberAnimation { duration: Style.duration(root.down ? 80 : 120); easing.type: Easing.OutCubic } }
 
@@ -49,6 +70,7 @@ Item {
     pitch: 2
     lit: root.foreground
     unlit: "transparent"
+    rotation: (root.step % 4) * 90
   }
 
   MouseArea {
@@ -57,7 +79,7 @@ Item {
     enabled: root.enabled
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-    onClicked: { if (root.focusable) root.forceActiveFocus(); root.clicked() }
+    onClicked: { if (root.focusable) root.forceActiveFocus(); root.activate() }
   }
 
   PanelToolTip {

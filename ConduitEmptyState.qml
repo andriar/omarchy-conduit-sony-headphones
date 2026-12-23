@@ -1,0 +1,90 @@
+import QtQuick
+import qs.Commons
+import qs.Commons as Commons
+
+// What a view shows instead of its list. kind: "loading" | "empty" | "error".
+//   loading : the dashed ring of a connecting StatusLED, and `title`. Use it for the first read only.
+//   empty   : a dim dot icon, `title`, and `hint` saying how to get the first item
+//   error   : the same, with the tool's own message in the hint and a way to try again
+// `actionText` adds a button that emits `action()`. `ambient` must only be true while the popup is open.
+// No red here: a state is not a fault.
+Column {
+  id: root
+
+  property string kind: "empty"
+  property string icon: "question"
+  property string title: ""
+  property string hint: ""
+  property string actionText: ""
+  property bool ambient: false
+  property color foreground: Commons.Color.foreground
+  property string fontFamily: Style.font.family
+
+  signal action()
+
+  readonly property bool loading: kind === "loading"
+  readonly property color dim: Qt.darker(foreground, 1.55)
+
+  spacing: Style.space(10)
+  topPadding: Style.space(20)
+  bottomPadding: Style.space(20)
+
+  Item {
+    anchors.horizontalCenter: parent.horizontalCenter
+    width: Style.space(32)
+    height: width
+    ConduitStatusLED {
+      anchors.fill: parent
+      visible: root.loading
+      size: parent.width
+      ink: root.foreground
+      state_: "connecting"
+      ambient: root.ambient && root.loading
+    }
+    ConduitDotIcon {
+      anchors.centerIn: parent
+      visible: !root.loading
+      name: root.icon
+      pitch: 3
+      lit: root.dim
+      unlit: "transparent"
+    }
+  }
+
+  Text {
+    textFormat: Text.PlainText
+    width: root.width
+    leftPadding: Style.space(24)
+    rightPadding: Style.space(24)
+    horizontalAlignment: Text.AlignHCenter
+    wrapMode: Text.WordWrap
+    text: root.title
+    color: root.foreground
+    font.family: root.fontFamily
+    font.pixelSize: Style.font.body
+    font.bold: true
+  }
+
+  Text {
+    visible: !root.loading && root.hint !== ""
+    textFormat: Text.PlainText
+    width: root.width
+    leftPadding: Style.space(24)
+    rightPadding: Style.space(24)
+    horizontalAlignment: Text.AlignHCenter
+    wrapMode: Text.WordWrap
+    text: root.hint
+    color: root.dim
+    font.family: root.fontFamily
+    font.pixelSize: Style.font.bodySmall
+  }
+
+  ConduitButton {
+    anchors.horizontalCenter: parent.horizontalCenter
+    visible: !root.loading && root.actionText !== ""
+    text: root.actionText
+    foreground: root.foreground
+    fontFamily: root.fontFamily
+    onClicked: root.action()
+  }
+}

@@ -43,5 +43,6 @@
   "notify.low.body": "%1 is at %2%.",
   "notify.low.fallbackName": "Your headphones",
   "eq.clearBassShort": "Bass",
-  "battery.low": "Low"
+  "battery.low": "Low",
+  "state.retry": "Try again"
 }
