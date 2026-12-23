@@ -16,6 +16,9 @@ Rectangle {
   property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
 
+  // Set by a panel's key handling to show that Enter will press this button.
+  property bool focused: false
+
   signal clicked()
 
   readonly property bool hot: mouse.containsMouse && enabled
@@ -24,6 +27,8 @@ Rectangle {
   implicitHeight: Style.space(36)
   implicitWidth: label.implicitWidth + Style.space(32)
   radius: height / 2
+  border.width: focused ? 2 : 0
+  border.color: primary ? Commons.Color.background : foreground
   opacity: enabled ? 1 : 0.45
   scale: down ? 0.97 : 1
 

@@ -117,6 +117,10 @@ Panel {
 
   // ---- reading ---------------------------------------------------------------
 
+  // A refresh the person asked for turns the button; background polls turn nothing.
+  property bool asked: false
+  function refreshNow() { refresh(); asked = statusProc.running }
+
   function refresh() {
     if (!statusProc.running && !actionProc.running) statusProc.running = true
   }
@@ -153,7 +157,7 @@ Panel {
       id: statusOut
       waitForEnd: true
     }
-    onExited: function(exitCode) { root.apply(Model.parseStatus(statusOut.text, exitCode)) }
+    onExited: function(exitCode) { root.asked = false; root.apply(Model.parseStatus(statusOut.text, exitCode)) }
   }
 
   Timer {
@@ -302,6 +306,8 @@ Panel {
       implicitHeight: column.implicitHeight
       anchors.fill: parent
       onCloseRequested: root.close()
+      onMoveRequested: function(dx, dy) { if (blank.visible) blank.actionFocused = true }
+      onActivateRequested: blank.activate()
       onTabRequested: function(direction) { root.switchPanel(direction) }
 
       Column {
@@ -359,7 +365,8 @@ Panel {
             tooltipText: strings.t("tip.refresh")
             foreground: root.foreground
             fontFamily: root.fontFamily
-            onClicked: root.refresh()
+            busy: root.asked && statusProc.running
+            onClicked: root.refreshNow()
           }
         }
 
@@ -414,31 +421,18 @@ Panel {
           width: parent.width
           spacing: Style.space(6)
 
-          Text {
-            textFormat: Text.PlainText
+          ConduitEmptyState {
+            id: blank
             width: parent.width
-            leftPadding: column.inset
-            rightPadding: column.inset
-            wrapMode: Text.WordWrap
-            text: root.stateTitle
-            color: root.foreground
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.body
-            font.bold: true
-          }
-
-          Text {
-            visible: text !== "" && root.loaded
-            textFormat: Text.PlainText
-            width: parent.width
-            leftPadding: column.inset
-            rightPadding: column.inset
-            bottomPadding: Style.space(6)
-            wrapMode: Text.WordWrap
-            text: root.stateHint
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            kind: !root.loaded ? "loading" : root.snap.state === "error" ? "error" : "empty"
+            icon: root.snap.state === "missing" ? "download" : root.snap.state === "disconnected" ? "unlink" : "warning"
+            title: root.stateTitle
+            hint: root.loaded ? root.stateHint : ""
+            actionText: root.snap.state === "missing" ? "" : strings.t("state.retry")
+            ambient: root.opened
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onAction: root.refreshNow()
           }
 
           // sonyeq is missing: the command to install it, one click to copy.

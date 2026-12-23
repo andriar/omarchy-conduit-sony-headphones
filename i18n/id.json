@@ -42,5 +42,6 @@
   "notify.low.body": "%1 tersisa %2%.",
   "notify.low.fallbackName": "Headphone kamu",
   "eq.clearBassShort": "Bass",
-  "battery.low": "Rendah"
+  "battery.low": "Rendah",
+  "state.retry": "Coba lagi"
 }
