@@ -3,7 +3,7 @@ import qs.Ui
 import qs.Commons
 import qs.Commons as Commons
 
-// A round icon button for popup headers and rows, with a dot icon (ConduitDotIcon, 11 x 11 dots).
+// A round icon button for popup headers and rows, with a small dot icon (ConduitDotIcon, 8 x 8 dots = 16 px).
 // No outline: a soft ink tint on hover (6 %), 12 % while pressed, press scale 0.97. `icon` is a key of
 // Glyphs.ICONS; change it and the dots morph. Set `busy` while the work it started runs: the icon turns in
 // quarter steps (so the dots stay on the grid), always completes a full turn, and clicks are ignored. Keyboard focus is a 2 px ring. Set `tooltipText` for the hover label.
@@ -67,6 +67,7 @@ Item {
   ConduitDotIcon {
     anchors.centerIn: parent
     name: root.icon
+    small: true
     pitch: 2
     lit: root.foreground
     unlit: "transparent"

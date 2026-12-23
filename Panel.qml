@@ -119,7 +119,7 @@ Panel {
 
   // A refresh the person asked for turns the button; background polls turn nothing.
   property bool asked: false
-  function refreshNow() { asked = true; refresh() }
+  function refreshNow() { refresh(); asked = statusProc.running }
 
   function refresh() {
     if (!statusProc.running && !actionProc.running) statusProc.running = true
@@ -306,6 +306,8 @@ Panel {
       implicitHeight: column.implicitHeight
       anchors.fill: parent
       onCloseRequested: root.close()
+      onMoveRequested: function(dx, dy) { if (blank.visible) blank.actionFocused = true }
+      onActivateRequested: blank.activate()
       onTabRequested: function(direction) { root.switchPanel(direction) }
 
       Column {
@@ -420,6 +422,7 @@ Panel {
           spacing: Style.space(6)
 
           ConduitEmptyState {
+            id: blank
             width: parent.width
             kind: !root.loaded ? "loading" : root.snap.state === "error" ? "error" : "empty"
             icon: root.snap.state === "missing" ? "download" : root.snap.state === "disconnected" ? "unlink" : "warning"
