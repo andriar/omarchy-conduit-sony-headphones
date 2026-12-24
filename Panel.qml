@@ -57,7 +57,9 @@ Panel {
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   readonly property color dim: Qt.darker(foreground, 1.55)
-  readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
+  // Words are set in a sans; the install command keeps the bar's monospace.
+  readonly property string fontFamily: "Adwaita Sans"
+  readonly property string monoFamily: bar ? bar.fontFamily : Style.font.family
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -298,8 +300,9 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: panel.loadedContent
-    contentWidth: panel.fittedContentWidth(Style.space(392))
-    contentHeight: panel.fittedContentHeight(panel.loadedContentHeight, Style.space(640))
+    padding: Style.space(24)
+    contentWidth: panel.fittedContentWidth(Style.space(432))
+    contentHeight: panel.fittedContentHeight(panel.loadedContentHeight, Style.space(552))
 
     content: PanelKeyCatcher {
       id: keyCatcher
@@ -313,24 +316,24 @@ Panel {
       Column {
         id: column
         width: parent.width
-        spacing: Style.space(8)
-        // One horizontal inset so titles, controls and text line up.
-        property int inset: Style.space(10)
+        // The panel's padding is the only inset: everything starts at the same edge.
+        spacing: Style.space(18)
 
         // ================= header =================
 
         Item {
           width: parent.width
-          height: Math.max(titleColumn.implicitHeight, refreshButton.implicitHeight) + Style.space(2)
+          height: Math.max(titleColumn.implicitHeight, refreshButton.implicitHeight)
+
+          readonly property var battery: root.ready && root.snap.battery ? root.snap.battery : null
+          id: header
 
           Column {
             id: titleColumn
             anchors.left: parent.left
-            anchors.leftMargin: column.inset
-            anchors.right: refreshButton.left
-            anchors.rightMargin: Style.space(8)
+            anchors.right: charge.left
+            anchors.rightMargin: Style.space(12)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Style.space(2)
 
             Text {
               textFormat: Text.PlainText
@@ -339,16 +342,14 @@ Panel {
               text: strings.t("title")
               color: root.foreground
               font.family: root.fontFamily
-              font.pixelSize: Style.font.title
-              font.bold: true
+              font.pixelSize: Math.round(Style.font.title * 1.2)
+              font.weight: Font.DemiBold
             }
-
             Text {
               visible: root.ready && text !== ""
               textFormat: Text.PlainText
               width: parent.width
               elide: Text.ElideRight
-              // Model name; the battery has its own gauge below.
               text: root.snap.name
               color: root.dim
               font.family: root.fontFamily
@@ -356,10 +357,48 @@ Panel {
             }
           }
 
+          // The battery is the one headline number: dots, with a word when charging or low.
+          Row {
+            id: charge
+            visible: header.battery !== null
+            anchors.right: refreshButton.left
+            anchors.rightMargin: Style.space(12)
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.space(6)
+            Accessible.role: Accessible.ProgressBar
+            Accessible.name: header.battery ? root.batteryText(header.battery) : ""
+
+            Text {
+              anchors.bottom: parent.bottom
+              textFormat: Text.PlainText
+              text: header.battery && header.battery.charging ? strings.t("battery.charging")
+                : (header.battery && header.battery.percent <= root.lowBatteryPercent ? strings.t("battery.low") : "")
+              visible: text !== ""
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+            }
+            ConduitDotNumeral {
+              anchors.bottom: parent.bottom
+              pitch: Style.space(5)
+              slots: String(header.battery ? header.battery.percent : 0).length
+              lit: root.foreground
+              text: header.battery ? String(header.battery.percent) : "-"
+            }
+            Text {
+              anchors.bottom: parent.bottom
+              textFormat: Text.PlainText
+              text: "%"
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+            }
+          }
+
           ConduitIconButton {
             id: refreshButton
             anchors.right: parent.right
-            anchors.rightMargin: column.inset - Style.space(4)
+            anchors.rightMargin: -(width - Style.space(18)) / 2
             anchors.verticalCenter: parent.verticalCenter
             icon: "refresh"
             tooltipText: strings.t("tip.refresh")
@@ -370,45 +409,14 @@ Panel {
           }
         }
 
-        // Battery: dot numeral and gauge, with a word for charging or low.
-        Item {
-          visible: root.ready && root.snap.battery !== null && root.snap.battery !== undefined
-          width: parent.width
-          height: battery.implicitHeight + Style.space(4)
-
-          ConduitBattery {
-            id: battery
-            x: column.inset
-            percent: root.snap.battery ? root.snap.battery.percent : -1
-            charging: root.snap.battery ? root.snap.battery.charging : false
-            lowPercent: root.lowBatteryPercent
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            accessibleText: root.snap.battery ? root.batteryText(root.snap.battery) : ""
-          }
-
-          Text {
-            anchors.left: battery.right
-            anchors.leftMargin: Style.space(16)
-            anchors.verticalCenter: battery.verticalCenter
-            textFormat: Text.PlainText
-            text: root.snap.battery && root.snap.battery.charging ? strings.t("battery.charging")
-              : (root.snap.battery && root.snap.battery.percent <= root.lowBatteryPercent ? strings.t("battery.low") : "")
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
-          }
-        }
-
         // One line for what went wrong with the last change, or for a busy headset.
         Text {
           visible: root.statusText !== "" || root.busyNotice
           textFormat: Text.PlainText
           width: parent.width
-          leftPadding: column.inset
-          rightPadding: column.inset
           wrapMode: Text.WordWrap
-          color: root.statusText !== "" ? root.urgent : root.dim
+          color: root.statusText !== "" ? root.foreground : root.dim
+          font.bold: root.statusText !== ""
           font.family: root.fontFamily
           font.pixelSize: Style.font.bodySmall
           text: root.statusText !== "" ? root.statusText : strings.t("status.busy")
@@ -444,22 +452,20 @@ Panel {
             Text {
               id: commandText
               anchors.left: parent.left
-              anchors.leftMargin: column.inset
               anchors.right: copyButton.left
-              anchors.rightMargin: Style.space(8)
+              anchors.rightMargin: Style.space(12)
               anchors.verticalCenter: parent.verticalCenter
               textFormat: Text.PlainText
               wrapMode: Text.WrapAnywhere
               text: root.installCommand
               color: root.foreground
-              font.family: "monospace"
+              font.family: root.monoFamily
               font.pixelSize: Style.font.bodySmall
             }
 
             ConduitIconButton {
               id: copyButton
               anchors.right: parent.right
-              anchors.rightMargin: column.inset - Style.space(4)
               anchors.verticalCenter: parent.verticalCenter
               icon: "copy"
               tooltipText: strings.t("tip.copy")
@@ -475,134 +481,86 @@ Panel {
         Column {
           visible: root.ready && root.nc !== null
           width: parent.width
-          spacing: Style.space(8)
+          spacing: Style.space(6)
 
-          PanelSectionHeader {
-            width: parent.width
-            leftPadding: column.inset
+          ConduitSectionLabel {
             text: strings.t("nc.title")
             foreground: root.foreground
-            fontFamily: root.fontFamily
+            font.family: root.fontFamily
           }
 
-          Item {
-            width: parent.width
-            height: modeGroup.implicitHeight
-
-            ConduitSegmented {
-              id: modeGroup
-              x: column.inset
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-              options: [
-                { value: "nc", label: strings.t("nc.nc") },
-                { value: "ambient", label: strings.t("nc.ambient") },
-                { value: "off", label: strings.t("nc.off") }
-              ]
-              value: root.shownMode
-              onChanged: function(v) { root.setMode(v) }
-            }
+          ConduitSegmented {
+            id: modeGroup
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            options: [
+              { value: "nc", label: strings.t("nc.nc") },
+              { value: "ambient", label: strings.t("nc.ambient") },
+              { value: "off", label: strings.t("nc.off") }
+            ]
+            value: root.shownMode
+            onChanged: function(v) { root.setMode(v) }
           }
 
           // Ambient sound only: how much outside sound comes through, and focus on voice.
-          Column {
+          Item {
             visible: root.shownMode === "ambient"
             width: parent.width
-            spacing: Style.space(6)
+            height: Style.space(42)
 
-            Item {
-              width: parent.width
-              height: levelSlider.implicitHeight
-
-              Text {
-                id: levelLabel
-                anchors.left: parent.left
-                anchors.leftMargin: column.inset
-                anchors.verticalCenter: parent.verticalCenter
-                textFormat: Text.PlainText
-                text: strings.t("nc.level")
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
-              }
-
-              Text {
-                id: levelValue
-                anchors.right: parent.right
-                anchors.rightMargin: column.inset
-                anchors.verticalCenter: parent.verticalCenter
-                width: Style.space(24)
-                horizontalAlignment: Text.AlignRight
-                textFormat: Text.PlainText
-                text: Commons.I18n.formatNumber(Math.round(levelSlider.shown))
-                color: root.foreground
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
-                font.bold: true
-              }
-
-              ConduitSlider {
-                id: levelSlider
-                foreground: root.foreground
-                accessibleName: strings.t("nc.level")
-                anchors.left: levelLabel.right
-                anchors.leftMargin: Style.space(10)
-                anchors.right: levelValue.left
-                anchors.rightMargin: Style.space(10)
-                anchors.verticalCenter: parent.verticalCenter
-                minimum: 1
-                maximum: 20
-                step: 1
-                value: root.shownLevel
-                onReleased: function(v) { root.setLevel(Math.round(v)) }
-              }
+            Text {
+              id: levelLabel
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(96)
+              elide: Text.ElideRight
+              textFormat: Text.PlainText
+              text: strings.t("nc.level")
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
             }
 
-            Item {
-              width: parent.width
-              height: Math.max(voiceTitle.implicitHeight + voiceHint.implicitHeight, voiceSwitch.implicitHeight) + Style.space(4)
-
-              Column {
-                anchors.left: parent.left
-                anchors.leftMargin: column.inset
-                anchors.right: voiceSwitch.left
-                anchors.rightMargin: Style.space(10)
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Style.space(2)
-
-                Text {
-                  id: voiceTitle
-                  textFormat: Text.PlainText
-                  width: parent.width
-                  elide: Text.ElideRight
-                  text: strings.t("nc.voice.title")
-                  color: root.foreground
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.body
-                }
-
-                Text {
-                  id: voiceHint
-                  textFormat: Text.PlainText
-                  width: parent.width
-                  wrapMode: Text.WordWrap
-                  text: strings.t("nc.voice.hint")
-                  color: root.dim
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.bodySmall
-                }
-              }
-
-              ConduitSwitch {
-                id: voiceSwitch
-                anchors.right: parent.right
-                anchors.rightMargin: column.inset
-                anchors.verticalCenter: parent.verticalCenter
-                checked: root.shownVoice
-                foreground: root.foreground
-                onToggled: root.setVoice(!root.shownVoice)
-              }
+            Text {
+              id: levelValue
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(24)
+              horizontalAlignment: Text.AlignRight
+              textFormat: Text.PlainText
+              text: Commons.I18n.formatNumber(Math.round(levelSlider.shown))
+              color: root.foreground
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+              font.weight: Font.DemiBold
             }
+
+            ConduitSlider {
+              id: levelSlider
+              foreground: root.foreground
+              accessibleName: strings.t("nc.level")
+              anchors.left: levelLabel.right
+              anchors.leftMargin: Style.space(12)
+              anchors.right: levelValue.left
+              anchors.rightMargin: Style.space(12)
+              anchors.verticalCenter: parent.verticalCenter
+              minimum: 1
+              maximum: 20
+              step: 1
+              value: root.shownLevel
+              onReleased: function(v) { root.setLevel(Math.round(v)) }
+            }
+          }
+
+          ConduitToggleRow {
+            visible: root.shownMode === "ambient"
+            width: parent.width
+            title: strings.t("nc.voice.title")
+            subtitle: strings.t("nc.voice.hint")
+            checked: root.shownVoice
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onToggled: root.setVoice(!root.shownVoice)
           }
         }
 
@@ -611,25 +569,28 @@ Panel {
         Column {
           visible: root.ready && root.eqState !== null
           width: parent.width
-          spacing: Style.space(8)
+          spacing: Style.space(12)
 
-          PanelSectionHeader {
-            width: parent.width
-            leftPadding: column.inset
-            topPadding: Style.space(4)
-            text: strings.t("eq.title")
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-          }
-
+          // The preset shares the section title's line.
           Item {
             width: parent.width
             height: presetDropdown.implicitHeight
+            // The open list is drawn over the columns below.
+            z: 1
+
+            ConduitSectionLabel {
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+              height: implicitHeight
+              text: strings.t("eq.title")
+              foreground: root.foreground
+              font.family: root.fontFamily
+            }
 
             Dropdown {
               id: presetDropdown
-              x: column.inset
-              width: parent.width - column.inset * 2
+              anchors.right: parent.right
+              width: Style.space(192)
               showLabel: false
               fontFamily: root.fontFamily
               value: root.shownPreset
@@ -639,8 +600,7 @@ Panel {
           }
 
           ConduitEqColumns {
-            x: column.inset
-            width: column.width - column.inset * 2
+            width: parent.width
             foreground: root.foreground
             fontFamily: root.fontFamily
             bands: root.eqState ? root.eqState.bands.map(function(b) {
@@ -648,8 +608,6 @@ Panel {
             }) : []
             onCommitted: function(i, v) { root.setBand(root.eqState.bands[i].name, v) }
           }
-
-          Item { width: 1; height: Style.space(2) }
         }
       }
     }
