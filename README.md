@@ -75,7 +75,16 @@ If you install `sonyeq` somewhere unusual, set **Path to sonyeq** (below). The w
 | Equalizer preset and bands | Preset list, and one dot column per band (-10 to +10 dB); one write when you let go |
 | Refresh button | Read the headset again (it also refreshes every time the popup opens) |
 
-Esc closes the popup; Tab moves to the neighbouring bar panel. The slider, selector and equalizer columns also take the keyboard once focused (arrows, Page Up and Page Down, Home and End); cursor navigation through the whole popup is still on the [Roadmap](#roadmap).
+The whole popup works from the keyboard:
+
+| Key | Action |
+|---|---|
+| Up, Down | Move between noise control, ambient level, focus on voice, preset and equalizer |
+| Left, Right | Change the noise mode or the ambient level, or pick an equalizer band |
+| Enter | Switch focus on voice, open the preset list, or hold a band so Up and Down move it |
+| Esc | Let go of a held band, otherwise close the popup |
+| `r` | Read the headset again |
+| Tab | Move to the neighbouring bar panel |
 
 ### Settings
 
@@ -124,7 +133,6 @@ Whatever `sonyeq` supports, see its [supported devices](https://github.com/andri
 
 ## Roadmap
 
-- Keyboard control of the popup's controls (cursor navigation like the built-in panels).
 - Follow BlueZ connect and disconnect events instead of polling, so the state updates the moment the headset connects.
 - Per-ear and case battery for earbuds, if `sonyeq` reports it.
 - Screenshots and a test run on a real headset.

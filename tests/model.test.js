@@ -2,7 +2,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "Model.js"), "utf8").replace(/^\.pragma library\s*$/m, "");
-const M = new Function(src + "\nreturn { clampSetting, cleanText, escapeMarkup, notifyCommand, parseStatus, errorMessage, bandLabel, barLabel, noiseActive, quickToggleTarget, rememberMode, lowBattery, ancArgs, presetArgs, bandArgs, MODES, PRESETS };")();
+const M = new Function(src + "\nreturn { clampSetting, cleanText, escapeMarkup, notifyCommand, parseStatus, errorMessage, bandLabel, barLabel, noiseActive, quickToggleTarget, rememberMode, lowBattery, ancArgs, presetArgs, bandArgs, cursorRows, stepRow, stepMode, MODES, PRESETS };")();
 
 let pass = 0, fail = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); ok ? pass++ : fail++; console.log((ok ? "PASS " : "FAIL ") + m + (ok ? "" : `  got ${JSON.stringify(a)} want ${JSON.stringify(b)}`)); };
@@ -116,6 +116,15 @@ eq(M.bandArgs("-x", 1), null, "a band name that looks like an option is refused"
 eq(M.bandArgs("a b", 1), null, "a band name with a space is refused");
 eq(M.bandArgs("1k", "abc"), null, "a level that is not a number is refused");
 eq(M.PRESETS.every(p => M.presetArgs(p) !== null) && M.MODES.every(m => M.ancArgs(m, null, null) !== null), true, "every known preset and mode builds a command");
+
+// ---- keyboard cursor ----
+eq(M.cursorRows(true, true, true), ["mode", "level", "voice", "preset", "eq"], "every control, top to bottom");
+eq(M.cursorRows(true, false, true), ["mode", "preset", "eq"], "level and voice only in ambient sound");
+eq(M.cursorRows(false, true, false), [], "a headset without noise control or eq has no rows");
+eq(M.stepRow(["mode", "preset"], "", 1), "mode", "the first press selects the first row");
+eq([M.stepRow(["mode", "preset"], "mode", -1), M.stepRow(["mode", "preset"], "preset", 1)], ["mode", "preset"], "the cursor stops at both ends");
+eq(M.stepRow([], "mode", 1), "", "no rows, no cursor");
+eq([M.stepMode("nc", 1), M.stepMode("ambient", 1), M.stepMode("off", 1), M.stepMode("nc", -1)], ["ambient", "off", "off", "nc"], "Left and Right step the noise mode");
 
 // ---- settings and notifications ----
 eq(M.clampSetting("45", 10, 600, 60), 45, "setting from a string");

@@ -190,6 +190,30 @@ function lowBattery(battery, threshold, alerted) {
   return { notify: false, alerted: alerted }
 }
 
+// ---- keyboard cursor --------------------------------------------------------
+
+// The controls the arrow keys move through, top to bottom: only what is on screen.
+function cursorRows(hasNoise, ambient, hasEq) {
+  var rows = []
+  if (hasNoise) rows.push("mode")
+  if (hasNoise && ambient) rows.push("level", "voice")
+  if (hasEq) rows.push("preset", "eq")
+  return rows
+}
+
+// The row `dy` steps from `current`, stopping at both ends. Without a current row, the first.
+function stepRow(rows, current, dy) {
+  if (!rows.length) return ""
+  var i = rows.indexOf(current)
+  return rows[i < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, i + dy))]
+}
+
+// The noise mode `dx` steps from `mode` in the order the selector shows, stopping at both ends.
+function stepMode(mode, dx) {
+  var i = MODES.indexOf(mode)
+  return MODES[i < 0 ? 0 : Math.max(0, Math.min(MODES.length - 1, i + dx))]
+}
+
 // ---- sonyeq command lines (null when an argument is not valid) --------------
 
 function ancArgs(mode, level, voice) {
