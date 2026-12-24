@@ -17,6 +17,8 @@ Item {
   property color unlit: Qt.rgba(lit.r, lit.g, lit.b, 0.16)
   // Dots draw as plain squares of this fill when false (not used by the bar).
   property bool animate: true
+  // Square dots that fill their cell: for icons drawn at a 1 px pitch, where round dots would blur.
+  property bool square: false
 
   readonly property int rows: pattern.length
   readonly property int cols: pattern.length > 0 ? String(pattern[0]).length : 0
@@ -105,6 +107,7 @@ Item {
         for (var c = 0; c < root.cols; c++) {
           var st = root._state(r, c)
           ctx.fillStyle = st === 1 ? litCss : offCss
+          if (root.square) { if (st !== 2) ctx.fillRect(c * root.pitch, r * root.pitch, root.pitch, root.pitch); continue }
           ctx.beginPath()
           ctx.arc(c * root.pitch + root.pitch / 2, r * root.pitch + root.pitch / 2, st === 2 ? R * 0.4 : R, 0, Math.PI * 2)
           ctx.fill()

@@ -5,7 +5,7 @@ import qs.Commons as Commons
 import "Glyphs.js" as Glyphs
 
 // The bar icon of a Conduit widget, drawn in dots instead of an icon-font glyph. `icon` is a key of
-// Glyphs.BAR_ICONS (6 x 6, painted at a 2 px pitch so it is 12 px, the bar's icon size). Each state of a
+// Glyphs.BAR_ICONS (14 x 14 square dots at a 1 px pitch). Each state of a
 // widget is its own icon (shield-off, shield-on), so a change is shown by the dots morphing, not by a colour:
 // the mark always uses the bar's foreground. Hover, press, tooltip and the click handling are BarIconButton's.
 BarIconButton {
@@ -18,8 +18,9 @@ BarIconButton {
   iconComponent: Component {
     ConduitDotMatrix {
       pattern: root.iconPattern
-      pitch: 2
-      dotSize: 2
+      pitch: 1
+      dotSize: 1
+      square: true
       unlit: "transparent"
       lit: root.foreground
     }

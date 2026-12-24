@@ -14,11 +14,11 @@ Part of the [Conduit](https://github.com/andriar/omarchy-conduit) family: it use
 
 <table>
   <tr>
-    <td align="center"><img src="docs/popup.png" alt="The popup in ambient sound mode: level 12, focus on voice on, Custom equalizer preset with six bands" width="300"></td>
+    <td align="center"><img src="docs/popup.png" alt="The popup in ambient sound mode: battery in the header, level 10, Excited equalizer preset with six bands" width="300"></td>
     <td align="center"><img src="docs/disconnected.png" alt="The popup when the headset is not connected" width="300"></td>
   </tr>
   <tr>
-    <td align="center">Ambient sound, battery gauge and the equalizer as dot columns</td>
+    <td align="center">Battery, ambient sound and the equalizer as dot columns</td>
     <td align="center">No headset connected</td>
   </tr>
 </table>
@@ -27,7 +27,7 @@ The screenshots use made-up data from a stand-in `sonyeq`, not a real headset.
 
 ## Features
 
-- **Battery** in the bar next to the icon (`84%`) and in the popup as a dot numeral with a ten-dot gauge (rings when low, a blinking dot while charging), with a notification when it drops to a level you choose (15% by default).
+- **Battery** in the bar next to the icon (`84%`) and in the popup header as a dot numeral, marked "Low" or "Charging", with a notification when it drops to a level you choose (15% by default).
 - **Noise control**: Noise canceling, Ambient sound or Off. In ambient mode you also get the ambient level (1 to 20, a dot slider) and **Focus on voice**.
 - **Right-click the icon** to switch noise control off, and right-click again to go back to the mode you used last.
 - **Equalizer**: pick a preset, or drag the dot columns (or focus one and use the arrow keys) (the headset reports which ones it has; a WH-1000XM5 has six). Moving a band saves the curve to the Custom preset, as the phone app does.
