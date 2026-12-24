@@ -171,9 +171,15 @@ Panel {
   }
 
   // A fresh look every time the popup opens.
-  onOpenedChanged: if (opened) {
-    root.statusText = ""
-    root.refresh()
+  onOpenedChanged: {
+    if (opened) {
+      root.statusText = ""
+      root.refresh()
+    } else {
+      root.cursorRow = ""
+      root.cursorBand = 0
+      root.bandHeld = false
+    }
   }
 
   // ---- writing ---------------------------------------------------------------
@@ -264,6 +270,64 @@ Panel {
     return b !== undefined && b[name] !== undefined ? b[name] : db
   }
 
+  // ---- keyboard --------------------------------------------------------------
+
+  // Up and Down pick a control, Left and Right change it. The equalizer takes two steps: Left and
+  // Right pick a band, Enter holds it so Up and Down move it, Enter or Escape lets go.
+  property string cursorRow: ""
+  property int cursorBand: 0
+  property bool bandHeld: false
+  readonly property var rows: ready
+    ? Model.cursorRows(nc !== null, shownMode === "ambient", eqState !== null && eqState.bands.length > 0) : []
+
+  // A row that left the screen (ambient sound switched off) hands the cursor back to the top.
+  onRowsChanged: {
+    if (cursorRow !== "" && rows.indexOf(cursorRow) < 0) cursorRow = rows.length ? rows[0] : ""
+    if (cursorRow !== "eq") bandHeld = false
+  }
+
+  function nudgeBand(n) {
+    var band = eqState.bands[cursorBand]
+    var db = shownDb(band.name, band.db)
+    var next = Math.max(-10, Math.min(10, db + n))
+    if (next !== db) setBand(band.name, next)
+  }
+
+  function moveCursor(dx, dy) {
+    if (cursorRow === "") {
+      cursorRow = Model.stepRow(rows, "", 0)
+    } else if (dy !== 0) {
+      if (bandHeld) nudgeBand(-dy)
+      else cursorRow = Model.stepRow(rows, cursorRow, dy)
+    } else if (cursorRow === "mode") {
+      var mode = Model.stepMode(shownMode, dx)
+      if (mode !== shownMode) setMode(mode)
+    } else if (cursorRow === "level") {
+      var level = Math.max(1, Math.min(20, shownLevel + dx))
+      if (level !== shownLevel) setLevel(level)
+    } else if (cursorRow === "eq") {
+      cursorBand = Math.max(0, Math.min(eqState.bands.length - 1, cursorBand + dx))
+    }
+  }
+
+  // Returns true when the preset list is what Enter should open.
+  function activateCursor() {
+    if (cursorRow === "") cursorRow = Model.stepRow(rows, "", 0)
+    else if (cursorRow === "voice") setVoice(!shownVoice)
+    else if (cursorRow === "eq") bandHeld = !bandHeld
+    else return cursorRow === "preset"
+    return false
+  }
+
+  // The tint behind the control the cursor is on, as list rows use.
+  component CursorMark: Rectangle {
+    anchors.fill: parent
+    anchors.margins: -Style.space(6)
+    z: -1
+    radius: Style.space(12)
+    color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.08)
+  }
+
   // Right click. Without a headset to talk to, open the popup so the reason is visible.
   function quickToggle() {
     if (!root.ready || !root.nc) {
@@ -308,9 +372,26 @@ Panel {
       id: keyCatcher
       implicitHeight: column.implicitHeight
       anchors.fill: parent
-      onCloseRequested: root.close()
-      onMoveRequested: function(dx, dy) { if (blank.visible) blank.actionFocused = true }
-      onActivateRequested: blank.activate()
+      // The open preset list has its own keys.
+      blocked: presetDropdown.popupOpen
+      onCloseRequested: {
+        if (root.bandHeld) root.bandHeld = false
+        else root.close()
+      }
+      onMoveRequested: function(dx, dy) {
+        // A control clicked with the mouse keeps Qt's focus; the cursor keys take it back.
+        keyCatcher.forceActiveFocus()
+        if (!root.ready) blank.actionFocused = true
+        else root.moveCursor(dx, dy)
+      }
+      onActivateRequested: {
+        if (!root.ready) blank.activate()
+        else if (root.activateCursor()) presetDropdown.open()
+      }
+      onTextKey: function(key) {
+        if (key === "r") root.refreshNow()
+        else if (key === "c" && root.snap.state === "missing") Quickshell.execDetached(["wl-copy", root.installCommand])
+      }
       onTabRequested: function(direction) { root.switchPanel(direction) }
 
       Column {
@@ -500,6 +581,8 @@ Panel {
             ]
             value: root.shownMode
             onChanged: function(v) { root.setMode(v) }
+
+            CursorMark { visible: root.cursorRow === "mode"; radius: height / 2 }
           }
 
           // Ambient sound only: how much outside sound comes through, and focus on voice.
@@ -507,6 +590,8 @@ Panel {
             visible: root.shownMode === "ambient"
             width: parent.width
             height: Style.space(42)
+
+            CursorMark { visible: root.cursorRow === "level"; anchors.topMargin: 0; anchors.bottomMargin: 0 }
 
             Text {
               id: levelLabel
@@ -561,6 +646,8 @@ Panel {
             foreground: root.foreground
             fontFamily: root.fontFamily
             onToggled: root.setVoice(!root.shownVoice)
+
+            CursorMark { visible: root.cursorRow === "voice" }
           }
         }
 
@@ -595,18 +682,41 @@ Panel {
               fontFamily: root.fontFamily
               value: root.shownPreset
               options: Model.PRESETS.map(function(p) { return { value: p, label: strings.t("preset." + p) } })
+              hasCursor: root.cursorRow === "preset"
               onChanged: function(v) { root.setPreset(v) }
+              onPopupOpenChanged: if (!popupOpen) Qt.callLater(keyCatcher.forceActiveFocus)
             }
           }
 
-          ConduitEqColumns {
+          Item {
             width: parent.width
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            bands: root.eqState ? root.eqState.bands.map(function(b) {
-              return { label: root.bandLabel(b.name), db: root.shownDb(b.name, b.db) }
-            }) : []
-            onCommitted: function(i, v) { root.setBand(root.eqState.bands[i].name, v) }
+            height: eqColumns.implicitHeight
+
+            ConduitEqColumns {
+              id: eqColumns
+              width: parent.width
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              bands: root.eqState ? root.eqState.bands.map(function(b) {
+                return { label: root.bandLabel(b.name), db: root.shownDb(b.name, b.db) }
+              }) : []
+              onCommitted: function(i, v) { root.setBand(root.eqState.bands[i].name, v) }
+            }
+
+            // The band the keyboard is on; a border while it is held and Up and Down move it.
+            Rectangle {
+              readonly property int count: eqColumns.bands.length
+              readonly property int slot: keyCatcher.LayoutMirroring.enabled ? count - 1 - root.cursorBand : root.cursorBand
+              visible: root.cursorRow === "eq" && count > 0
+              x: slot * eqColumns.colWidth + Style.space(4)
+              z: -1
+              width: eqColumns.colWidth - Style.space(8)
+              height: eqColumns.implicitHeight
+              radius: Style.space(8)
+              color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.08)
+              border.width: root.bandHeld ? 2 : 0
+              border.color: root.foreground
+            }
           }
         }
       }
