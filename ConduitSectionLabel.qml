@@ -8,9 +8,9 @@ Text {
   property color foreground: Commons.Color.foreground
 
   textFormat: Text.PlainText
-  color: Qt.darker(foreground, 1.55)
+  color: Qt.tint(Commons.Color.background, Qt.alpha(foreground, 0.65))
   font.family: Style.font.family
-  font.pixelSize: Style.font.bodySmall
+  font.pixelSize: Style.font.body
   height: implicitHeight + Style.space(6)
   verticalAlignment: Text.AlignTop
 }

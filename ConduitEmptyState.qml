@@ -8,12 +8,15 @@ import qs.Commons as Commons
 //   error   : the same, with the tool's own message in the hint and a way to try again
 // `actionText` adds a button that emits `action()`. Panels route Enter to `activate()` and set
 // `actionFocused` once the keyboard is used, so the button is reachable without a mouse. `ambient` must only be true while the popup is open.
-// No red here: a state is not a fault.
+// `glyph` ("0", "!") draws a large dot numeral instead of the icon. `glyphColor` may be the signal red for a
+// tool that cannot be reached; everything else stays ink.
 Column {
   id: root
 
   property string kind: "empty"
   property string icon: "question"
+  property string glyph: ""
+  property color glyphColor: foreground
   property string title: ""
   property string hint: ""
   property string actionText: ""
@@ -29,13 +32,14 @@ Column {
   function activate() { if (actionable) action() }
 
   readonly property bool loading: kind === "loading"
-  readonly property color dim: Qt.darker(foreground, 1.55)
+  readonly property color dim: Qt.tint(Commons.Color.background, Qt.alpha(foreground, 0.65))
 
   spacing: Style.space(10)
   topPadding: Style.space(20)
   bottomPadding: Style.space(20)
 
   Item {
+    visible: root.loading || root.glyph === ""
     anchors.horizontalCenter: parent.horizontalCenter
     width: Style.space(32)
     height: width
@@ -57,6 +61,17 @@ Column {
     }
   }
 
+  ConduitDotNumeral {
+    visible: !root.loading && root.glyph !== ""
+    anchors.horizontalCenter: parent.horizontalCenter
+    slots: Math.max(1, root.glyph.length)
+    pitch: Style.space(9)
+    lit: root.glyphColor
+    unlit: "transparent"
+    text: root.glyph
+    Accessible.ignored: true
+  }
+
   Text {
     textFormat: Text.PlainText
     width: root.width
@@ -67,8 +82,8 @@ Column {
     text: root.title
     color: root.foreground
     font.family: root.fontFamily
-    font.pixelSize: Style.font.body
-    font.bold: true
+    font.pixelSize: Style.font.subtitle
+    font.weight: Font.Medium
   }
 
   Text {
@@ -82,7 +97,7 @@ Column {
     text: root.hint
     color: root.dim
     font.family: root.fontFamily
-    font.pixelSize: Style.font.bodySmall
+    font.pixelSize: Style.font.body
   }
 
   ConduitButton {

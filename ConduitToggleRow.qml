@@ -3,29 +3,45 @@ import qs.Commons
 import qs.Commons as Commons
 
 // A setting row: title and one dim line of explanation on the left, a switch
-// on the right. Set `width` where it is used.
+// on the right. Set `width` where it is used. `surface` puts it on its group's surface, with `first` and
+// `last` for the round corners; `selected` is the keyboard ring.
 Item {
   id: root
 
   property string title: ""
   property string subtitle: ""
   property bool checked: false
+  property bool surface: false
+  property bool first: true
+  property bool last: true
+  property bool selected: false
   property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
 
   signal toggled()
 
-  readonly property color dim: Qt.darker(foreground, 1.55)
+  readonly property color dim: Qt.tint(Commons.Color.background, Qt.alpha(foreground, 0.65))
 
-  implicitHeight: Math.max(textColumn.implicitHeight, toggle.implicitHeight)
+  readonly property real inset: surface ? Style.space(12) : 0
+
+  implicitHeight: Math.max(textColumn.implicitHeight, toggle.implicitHeight) + inset
+
+  ConduitSurface {
+    visible: root.surface
+    anchors.fill: parent
+    first: root.first
+    last: root.last
+    selected: root.selected
+    foreground: root.foreground
+  }
 
   Column {
     id: textColumn
     anchors.left: parent.left
+    anchors.leftMargin: root.inset
     anchors.right: toggle.left
-    anchors.rightMargin: Style.space(10)
+    anchors.rightMargin: Style.space(12)
     anchors.verticalCenter: parent.verticalCenter
-    spacing: Style.space(2)
 
     Text {
       textFormat: Text.PlainText
@@ -34,7 +50,7 @@ Item {
       text: root.title
       color: root.foreground
       font.family: root.fontFamily
-      font.pixelSize: Style.font.body
+      font.pixelSize: Style.font.subtitle
     }
 
     Text {
@@ -45,13 +61,14 @@ Item {
       text: root.subtitle
       color: root.dim
       font.family: root.fontFamily
-      font.pixelSize: Style.font.bodySmall
+      font.pixelSize: Style.font.body
     }
   }
 
   ConduitSwitch {
     id: toggle
     anchors.right: parent.right
+    anchors.rightMargin: root.inset
     anchors.verticalCenter: parent.verticalCenter
     checked: root.checked
     foreground: root.foreground

@@ -4,7 +4,7 @@ import qs.Commons as Commons
 
 // An equalizer as one dot matrix: a column per band, a row per dB step, drawn from the zero row
 // outward, so the curve reads at a glance. Drag a column up or down, or focus it and use Up and Down
-// (Page Up and Page Down move 5). Under each column: the value (bold, dim at 0) and the band name.
+// (Page Up and Page Down move 5). The value stands above each column, the band name below.
 // bands: [{ label: "400", db: 3 }, ...]. `committed(index, db)` fires once per gesture, on release
 // or key press, so the headset gets one write per drag. For more than ten bands, or a narrow
 // popup, use a list of bipolar ConduitSliders instead.
@@ -15,15 +15,16 @@ Item {
   property int range: 10
   property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
-  readonly property color dim: Qt.darker(foreground, 1.55)
+  readonly property color dim: Qt.tint(Commons.Color.background, Qt.alpha(foreground, 0.65))
 
   signal committed(int index, int db)
 
-  readonly property real rowPitch: Style.space(10)
+  property real rowPitch: Style.space(6)
+  readonly property real headHeight: Style.space(24)
   readonly property real colHeight: (2 * range) * rowPitch + Style.space(16)
   readonly property real colWidth: bands.length > 0 ? width / bands.length : width
 
-  implicitHeight: colHeight + Style.space(44)
+  implicitHeight: headHeight + colHeight + Style.space(21)
   implicitWidth: Style.space(52) * Math.max(1, bands.length)
 
   function fmt(v) { return (v > 0 ? "+" : (v < 0 ? "−" : "")) + Commons.I18n.formatNumber(Math.abs(v)) }
@@ -61,28 +62,29 @@ Item {
             readonly property int s: root.range - index
             readonly property bool lit: col.shown >= 0 ? (s >= 0 && s <= col.shown) : (s <= 0 && s >= col.shown)
             readonly property bool zero: s === 0
-            width: Style.space(lit ? 7 : (zero ? 5 : 3.4))
+            // The value itself is the large dot; the lit ones lead to it from zero.
+            readonly property bool knob: s === col.shown
+            width: Style.space(knob ? 9 : (lit ? 4 : 3))
             height: width
             radius: width / 2
             x: col.width / 2 - width / 2
-            y: Style.space(8) + index * root.rowPitch - height / 2
+            y: root.headHeight + Style.space(8) + index * root.rowPitch - height / 2
             color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, lit ? 1 : (zero ? 0.6 : 0.3))
           }
         }
 
         Text {
-          y: root.colHeight + Style.space(4)
+          y: 0
           width: parent.width
           horizontalAlignment: Text.AlignHCenter
           textFormat: Text.PlainText
           text: root.fmt(col.shown)
           color: col.shown === 0 ? root.dim : root.foreground
           font.family: root.fontFamily
-          font.pixelSize: Style.font.bodySmall
-          font.bold: col.shown !== 0
+          font.pixelSize: Style.font.body
         }
         Text {
-          y: root.colHeight + Style.space(22)
+          y: root.headHeight + root.colHeight
           width: parent.width
           horizontalAlignment: Text.AlignHCenter
           textFormat: Text.PlainText
@@ -90,13 +92,14 @@ Item {
           text: String(col.modelData.label)
           color: root.dim
           font.family: root.fontFamily
-          font.pixelSize: Style.font.bodySmall
+          font.pixelSize: Style.font.body
         }
 
         Rectangle {
           visible: col.activeFocus
           x: Style.space(4)
           width: parent.width - Style.space(8)
+          y: root.headHeight
           height: root.colHeight
           radius: Style.space(8)
           color: "transparent"
@@ -106,7 +109,7 @@ Item {
 
         MouseArea {
           id: area
-          x: 0
+          y: root.headHeight
           width: parent.width
           height: root.colHeight
           enabled: root.enabled

@@ -41,7 +41,7 @@ Item {
     anchors.bottom: numeral.bottom
     textFormat: Text.PlainText
     text: "%"
-    color: Qt.darker(root.foreground, 1.55)
+    color: Qt.tint(Commons.Color.background, Qt.alpha(root.foreground, 0.65))
     font.family: root.fontFamily
     font.pixelSize: Style.font.body
   }
