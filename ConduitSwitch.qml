@@ -14,8 +14,8 @@ Item {
 
   signal toggled()
 
-  implicitWidth: Style.space(40)
-  implicitHeight: Style.space(22)
+  implicitWidth: Style.space(33)
+  implicitHeight: Style.space(18)
 
   Rectangle {
     id: track
@@ -29,11 +29,11 @@ Item {
 
     Rectangle {
       id: knob
-      height: track.height - Style.space(8)
+      height: track.height - 2 * Style.space(3)
       width: mouse.pressed ? Math.round(height * 1.35) : height
       radius: height / 2
       anchors.verticalCenter: parent.verticalCenter
-      x: root.checked ? track.width - width - Style.space(4) : Style.space(4)
+      x: root.checked ? track.width - width - Style.space(3) : Style.space(3)
       color: root.checked ? Commons.Color.background : root.foreground
       scale: (!root.checked && mouse.containsMouse) ? 1.1 : 1
       opacity: root.busy ? (blink.on ? 0.3 : 1) : 1
@@ -55,9 +55,11 @@ Item {
     onRunningChanged: if (!running) on = false
   }
 
+  // The switch is small; the area that takes the click is not.
   MouseArea {
     id: mouse
     anchors.fill: parent
+    anchors.margins: -Style.space(6)
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     onClicked: if (!root.busy) root.toggled()

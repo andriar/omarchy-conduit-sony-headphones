@@ -49,7 +49,7 @@ Rectangle {
     color: root.primary ? Commons.Color.background : root.foreground
     opacity: root.quiet && !root.hot ? 0.6 : 1
     font.family: root.fontFamily
-    font.pixelSize: Style.font.body
+    font.pixelSize: Style.font.subtitle
     font.weight: root.primary ? Font.DemiBold : Font.Normal
   }
 

@@ -11,6 +11,7 @@ Item {
   property int slots: 3
   property real pitch: 8
   property color lit: Commons.Color.foreground
+  property color unlit: Qt.rgba(lit.r, lit.g, lit.b, 0.16)
 
   readonly property var rows: {
     var t = String(root.text)
@@ -27,5 +28,6 @@ Item {
     pattern: root.rows
     pitch: root.pitch
     lit: root.lit
+    unlit: root.unlit
   }
 }

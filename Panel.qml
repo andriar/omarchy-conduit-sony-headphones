@@ -56,7 +56,6 @@ Panel {
   readonly property bool vertical: bar ? bar.vertical : false
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
-  readonly property color dim: Qt.darker(foreground, 1.55)
   // Words are set in a sans; the install command keeps the bar's monospace.
   readonly property string fontFamily: "Adwaita Sans"
   readonly property string monoFamily: bar ? bar.fontFamily : Style.font.family
@@ -86,6 +85,13 @@ Panel {
   function batteryText(b) {
     var text = Commons.I18n.formatNumber(b.percent) + "%"
     return b.charging ? strings.t("battery.charging") + " · " + text : text
+  }
+
+  // The header has room for a word when it matters: charging, or low.
+  function batteryStatus(b) {
+    var text = Commons.I18n.formatNumber(b.percent) + "%"
+    if (b.charging) return text + " · " + strings.t("battery.charging")
+    return b.percent <= root.lowBatteryPercent ? text + " · " + strings.t("battery.low") : text
   }
 
   // The bar tooltip draws plain text, so the headset's name needs no escaping there.
@@ -319,15 +325,6 @@ Panel {
     return false
   }
 
-  // The tint behind the control the cursor is on, as list rows use.
-  component CursorMark: Rectangle {
-    anchors.fill: parent
-    anchors.margins: -Style.space(6)
-    z: -1
-    radius: Style.space(12)
-    color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.08)
-  }
-
   // Right click. Without a headset to talk to, open the popup so the reason is visible.
   function quickToggle() {
     if (!root.ready || !root.nc) {
@@ -364,8 +361,8 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: panel.loadedContent
-    padding: Style.space(24)
-    contentWidth: panel.fittedContentWidth(Style.space(432))
+    padding: Style.space(15)
+    contentWidth: panel.fittedContentWidth(Style.space(351))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight, Style.space(552))
 
     content: PanelKeyCatcher {
@@ -397,90 +394,17 @@ Panel {
       Column {
         id: column
         width: parent.width
-        // The panel's padding is the only inset: everything starts at the same edge.
-        spacing: Style.space(18)
+        spacing: Style.space(12)
 
-        // ================= header =================
-
-        Item {
+        // The headset's own name, with its battery beside it.
+        ConduitHeader {
           width: parent.width
-          height: Math.max(titleColumn.implicitHeight, refreshButton.implicitHeight)
-
-          readonly property var battery: root.ready && root.snap.battery ? root.snap.battery : null
-          id: header
-
-          Column {
-            id: titleColumn
-            anchors.left: parent.left
-            anchors.right: charge.left
-            anchors.rightMargin: Style.space(12)
-            anchors.verticalCenter: parent.verticalCenter
-
-            Text {
-              textFormat: Text.PlainText
-              width: parent.width
-              elide: Text.ElideRight
-              text: strings.t("title")
-              color: root.foreground
-              font.family: root.fontFamily
-              font.pixelSize: Math.round(Style.font.title * 1.2)
-              font.weight: Font.DemiBold
-            }
-            Text {
-              visible: root.ready && text !== ""
-              textFormat: Text.PlainText
-              width: parent.width
-              elide: Text.ElideRight
-              text: root.snap.name
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.bodySmall
-            }
-          }
-
-          // The battery is the one headline number: dots, with a word when charging or low.
-          Row {
-            id: charge
-            visible: header.battery !== null
-            anchors.right: refreshButton.left
-            anchors.rightMargin: Style.space(12)
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Style.space(6)
-            Accessible.role: Accessible.ProgressBar
-            Accessible.name: header.battery ? root.batteryText(header.battery) : ""
-
-            Text {
-              anchors.bottom: parent.bottom
-              textFormat: Text.PlainText
-              text: header.battery && header.battery.charging ? strings.t("battery.charging")
-                : (header.battery && header.battery.percent <= root.lowBatteryPercent ? strings.t("battery.low") : "")
-              visible: text !== ""
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.bodySmall
-            }
-            ConduitDotNumeral {
-              anchors.bottom: parent.bottom
-              pitch: Style.space(5)
-              slots: String(header.battery ? header.battery.percent : 0).length
-              lit: root.foreground
-              text: header.battery ? String(header.battery.percent) : "-"
-            }
-            Text {
-              anchors.bottom: parent.bottom
-              textFormat: Text.PlainText
-              text: "%"
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.body
-            }
-          }
+          title: root.ready && root.snap.name !== "" ? root.snap.name : strings.t("title")
+          status: root.ready && root.snap.battery ? root.batteryStatus(root.snap.battery) : ""
+          foreground: root.foreground
+          fontFamily: root.fontFamily
 
           ConduitIconButton {
-            id: refreshButton
-            anchors.right: parent.right
-            anchors.rightMargin: -(width - Style.space(18)) / 2
-            anchors.verticalCenter: parent.verticalCenter
             icon: "refresh"
             tooltipText: strings.t("tip.refresh")
             foreground: root.foreground
@@ -490,234 +414,297 @@ Panel {
           }
         }
 
-        // One line for what went wrong with the last change, or for a busy headset.
-        Text {
-          visible: root.statusText !== "" || root.busyNotice
-          textFormat: Text.PlainText
-          width: parent.width
-          wrapMode: Text.WordWrap
-          color: root.statusText !== "" ? root.foreground : root.dim
-          font.bold: root.statusText !== ""
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.bodySmall
-          text: root.statusText !== "" ? root.statusText : strings.t("status.busy")
-        }
-
         // ================= not ready =================
 
-        Column {
+        Item {
           visible: !root.ready
           width: parent.width
-          spacing: Style.space(6)
+          height: problem.implicitHeight
 
-          ConduitEmptyState {
-            id: blank
+          ConduitSurface { anchors.fill: parent; foreground: root.foreground }
+          Column {
+            id: problem
             width: parent.width
-            kind: !root.loaded ? "loading" : root.snap.state === "error" ? "error" : "empty"
-            icon: root.snap.state === "missing" ? "download" : root.snap.state === "disconnected" ? "unlink" : "warning"
-            title: root.stateTitle
-            hint: root.loaded ? root.stateHint : ""
-            actionText: root.snap.state === "missing" ? "" : strings.t("state.retry")
-            ambient: root.opened
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            onAction: root.refreshNow()
-          }
 
-          // sonyeq is missing: the command to install it, one click to copy.
-          Item {
-            visible: root.snap.state === "missing"
-            width: parent.width
-            height: Math.max(commandText.implicitHeight, copyButton.implicitHeight) + Style.space(6)
-
-            Text {
-              id: commandText
-              anchors.left: parent.left
-              anchors.right: copyButton.left
-              anchors.rightMargin: Style.space(12)
-              anchors.verticalCenter: parent.verticalCenter
-              textFormat: Text.PlainText
-              wrapMode: Text.WrapAnywhere
-              text: root.installCommand
-              color: root.foreground
-              font.family: root.monoFamily
-              font.pixelSize: Style.font.bodySmall
-            }
-
-            ConduitIconButton {
-              id: copyButton
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              icon: "copy"
-              tooltipText: strings.t("tip.copy")
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-              onClicked: Quickshell.execDetached(["wl-copy", root.installCommand])
-            }
-          }
-        }
-
-        // ================= noise control =================
-
-        Column {
-          visible: root.ready && root.nc !== null
-          width: parent.width
-          spacing: Style.space(6)
-
-          ConduitSectionLabel {
-            text: strings.t("nc.title")
-            foreground: root.foreground
-            font.family: root.fontFamily
-          }
-
-          ConduitSegmented {
-            id: modeGroup
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            options: [
-              { value: "nc", label: strings.t("nc.nc") },
-              { value: "ambient", label: strings.t("nc.ambient") },
-              { value: "off", label: strings.t("nc.off") }
-            ]
-            value: root.shownMode
-            onChanged: function(v) { root.setMode(v) }
-
-            CursorMark { visible: root.cursorRow === "mode"; radius: height / 2 }
-          }
-
-          // Ambient sound only: how much outside sound comes through, and focus on voice.
-          Item {
-            visible: root.shownMode === "ambient"
-            width: parent.width
-            height: Style.space(42)
-
-            CursorMark { visible: root.cursorRow === "level"; anchors.topMargin: 0; anchors.bottomMargin: 0 }
-
-            Text {
-              id: levelLabel
-              anchors.left: parent.left
-              anchors.verticalCenter: parent.verticalCenter
-              width: Style.space(96)
-              elide: Text.ElideRight
-              textFormat: Text.PlainText
-              text: strings.t("nc.level")
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.body
-            }
-
-            Text {
-              id: levelValue
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              width: Style.space(24)
-              horizontalAlignment: Text.AlignRight
-              textFormat: Text.PlainText
-              text: Commons.I18n.formatNumber(Math.round(levelSlider.shown))
-              color: root.foreground
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.body
-              font.weight: Font.DemiBold
-            }
-
-            ConduitSlider {
-              id: levelSlider
-              foreground: root.foreground
-              accessibleName: strings.t("nc.level")
-              anchors.left: levelLabel.right
-              anchors.leftMargin: Style.space(12)
-              anchors.right: levelValue.left
-              anchors.rightMargin: Style.space(12)
-              anchors.verticalCenter: parent.verticalCenter
-              minimum: 1
-              maximum: 20
-              step: 1
-              value: root.shownLevel
-              onReleased: function(v) { root.setLevel(Math.round(v)) }
-            }
-          }
-
-          ConduitToggleRow {
-            visible: root.shownMode === "ambient"
-            width: parent.width
-            title: strings.t("nc.voice.title")
-            subtitle: strings.t("nc.voice.hint")
-            checked: root.shownVoice
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            onToggled: root.setVoice(!root.shownVoice)
-
-            CursorMark { visible: root.cursorRow === "voice" }
-          }
-        }
-
-        // ================= equalizer =================
-
-        Column {
-          visible: root.ready && root.eqState !== null
-          width: parent.width
-          spacing: Style.space(12)
-
-          // The preset shares the section title's line.
-          Item {
-            width: parent.width
-            height: presetDropdown.implicitHeight
-            // The open list is drawn over the columns below.
-            z: 1
-
-            ConduitSectionLabel {
-              anchors.left: parent.left
-              anchors.verticalCenter: parent.verticalCenter
-              height: implicitHeight
-              text: strings.t("eq.title")
-              foreground: root.foreground
-              font.family: root.fontFamily
-            }
-
-            Dropdown {
-              id: presetDropdown
-              anchors.right: parent.right
-              width: Style.space(192)
-              showLabel: false
-              fontFamily: root.fontFamily
-              value: root.shownPreset
-              options: Model.PRESETS.map(function(p) { return { value: p, label: strings.t("preset." + p) } })
-              hasCursor: root.cursorRow === "preset"
-              onChanged: function(v) { root.setPreset(v) }
-              onPopupOpenChanged: if (!popupOpen) Qt.callLater(keyCatcher.forceActiveFocus)
-            }
-          }
-
-          Item {
-            width: parent.width
-            height: eqColumns.implicitHeight
-
-            ConduitEqColumns {
-              id: eqColumns
+            ConduitEmptyState {
+              id: blank
               width: parent.width
+              kind: !root.loaded ? "loading" : root.snap.state === "error" ? "error" : "empty"
+              icon: root.snap.state === "missing" ? "download" : "unlink"
+              glyph: kind === "error" ? "!" : ""
+              glyphColor: root.urgent
+              title: root.stateTitle
+              hint: root.loaded ? root.stateHint : ""
+              actionText: root.snap.state === "missing" ? "" : strings.t("state.retry")
+              ambient: root.opened
               foreground: root.foreground
               fontFamily: root.fontFamily
-              bands: root.eqState ? root.eqState.bands.map(function(b) {
-                return { label: root.bandLabel(b.name), db: root.shownDb(b.name, b.db) }
-              }) : []
-              onCommitted: function(i, v) { root.setBand(root.eqState.bands[i].name, v) }
+              onAction: root.refreshNow()
             }
 
-            // The band the keyboard is on; a border while it is held and Up and Down move it.
-            Rectangle {
-              readonly property int count: eqColumns.bands.length
-              readonly property int slot: keyCatcher.LayoutMirroring.enabled ? count - 1 - root.cursorBand : root.cursorBand
-              visible: root.cursorRow === "eq" && count > 0
-              x: slot * eqColumns.colWidth + Style.space(4)
-              z: -1
-              width: eqColumns.colWidth - Style.space(8)
-              height: eqColumns.implicitHeight
-              radius: Style.space(8)
-              color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.08)
-              border.width: root.bandHeld ? 2 : 0
-              border.color: root.foreground
+            // sonyeq is missing: the command to install it, one click to copy.
+            Item {
+              visible: root.snap.state === "missing"
+              width: parent.width
+              height: Math.max(commandText.implicitHeight, copyButton.implicitHeight) + Style.space(15)
+
+              Text {
+                id: commandText
+                anchors.left: parent.left
+                anchors.leftMargin: Style.space(12)
+                anchors.right: copyButton.left
+                anchors.rightMargin: Style.space(9)
+                textFormat: Text.PlainText
+                wrapMode: Text.WrapAnywhere
+                text: root.installCommand
+                color: root.foreground
+                font.family: root.monoFamily
+                font.pixelSize: Style.font.body
+              }
+              ConduitIconButton {
+                id: copyButton
+                anchors.right: parent.right
+                anchors.rightMargin: Style.space(6)
+                icon: "copy"
+                tooltipText: strings.t("tip.copy")
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                onClicked: Quickshell.execDetached(["wl-copy", root.installCommand])
+              }
             }
           }
+        }
+
+        Column {
+          visible: root.ready
+          width: parent.width
+          spacing: Style.space(6)
+
+          // ================= noise control =================
+
+          Column {
+            id: noise
+            visible: root.nc !== null
+            width: parent.width
+            readonly property bool ambient: root.shownMode === "ambient"
+
+            Item {
+              width: parent.width
+              height: modeGroup.implicitHeight + Style.space(24)
+
+              ConduitSurface {
+                anchors.fill: parent
+                last: !noise.ambient
+                selected: root.cursorRow === "mode"
+                foreground: root.foreground
+              }
+              ConduitSegmented {
+                id: modeGroup
+                x: Style.space(12)
+                y: Style.space(12)
+                width: parent.width - Style.space(24)
+                Accessible.name: strings.t("nc.title")
+                options: [
+                  { value: "nc", label: strings.t("nc.nc") },
+                  { value: "ambient", label: strings.t("nc.ambient") },
+                  { value: "off", label: strings.t("nc.off") }
+                ]
+                value: root.shownMode
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                onChanged: function(v) { root.setMode(v) }
+              }
+            }
+
+            // Ambient sound only: how much outside sound comes through, and focus on voice.
+            Item {
+              visible: noise.ambient
+              width: parent.width
+              height: Style.space(39)
+
+              ConduitSurface {
+                anchors.fill: parent
+                first: false
+                last: false
+                selected: root.cursorRow === "level"
+                foreground: root.foreground
+              }
+              Text {
+                id: levelLabel
+                x: Style.space(12)
+                anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
+                text: strings.t("nc.level")
+                color: root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.subtitle
+              }
+              ConduitSlider {
+                id: levelSlider
+                accessibleName: strings.t("nc.level")
+                anchors.left: levelLabel.right
+                anchors.leftMargin: Style.space(9)
+                anchors.right: levelValue.left
+                anchors.rightMargin: Style.space(3)
+                anchors.verticalCenter: parent.verticalCenter
+                minimum: 1
+                maximum: 20
+                step: 1
+                value: root.shownLevel
+                foreground: root.foreground
+                onReleased: function(v) { root.setLevel(Math.round(v)) }
+              }
+              Text {
+                id: levelValue
+                anchors.right: parent.right
+                anchors.rightMargin: Style.space(12)
+                anchors.verticalCenter: parent.verticalCenter
+                width: Style.space(18)
+                horizontalAlignment: Text.AlignRight
+                textFormat: Text.PlainText
+                text: Commons.I18n.formatNumber(Math.round(levelSlider.shown))
+                color: root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.subtitle
+              }
+            }
+
+            ConduitToggleRow {
+              surface: true
+              first: false
+              selected: root.cursorRow === "voice"
+              visible: noise.ambient
+              width: parent.width
+              title: strings.t("nc.voice.title")
+              subtitle: strings.t("nc.voice.hint")
+              checked: root.shownVoice
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              onToggled: root.setVoice(!root.shownVoice)
+            }
+          }
+
+          // ================= equalizer =================
+
+          Item {
+            visible: root.eqState !== null
+            width: parent.width
+            height: eqBox.implicitHeight + Style.space(9)
+
+            ConduitSurface { anchors.fill: parent; foreground: root.foreground }
+            Column {
+              id: eqBox
+              width: parent.width
+              spacing: Style.space(6)
+
+              // The preset shares the title's line. The whole line opens the list.
+              Item {
+                width: parent.width
+                height: Style.space(39)
+                // The open list is drawn over the columns below.
+                z: 1
+
+                ConduitSurface {
+                  anchors.fill: parent
+                  visible: root.cursorRow === "preset"
+                  last: root.cursorRow !== "preset"
+                  selected: true
+                  foreground: root.foreground
+                }
+                Text {
+                  x: Style.space(12)
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: strings.t("eq.title")
+                  color: root.foreground
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.subtitle
+                }
+                Dropdown {
+                  id: presetDropdown
+                  anchors.right: parent.right
+                  anchors.rightMargin: Style.space(12)
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: Style.space(150)
+                  // The line shows the choice itself; this control brings the list.
+                  opacity: 0
+                  showLabel: false
+                  foreground: root.foreground
+                  fontFamily: root.fontFamily
+                  value: root.shownPreset
+                  options: Model.PRESETS.map(function(p) { return { value: p, label: strings.t("preset." + p) } })
+                  onChanged: function(v) { root.setPreset(v) }
+                  onPopupOpenChanged: if (!popupOpen) Qt.callLater(keyCatcher.forceActiveFocus)
+                }
+                Text {
+                  anchors.right: arrow.left
+                  anchors.rightMargin: Style.space(3)
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: presetDropdown.currentLabel()
+                  color: root.foreground
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.subtitle
+                }
+                ConduitIcon {
+                  id: arrow
+                  anchors.right: parent.right
+                  anchors.rightMargin: Style.space(12)
+                  anchors.verticalCenter: parent.verticalCenter
+                  name: "chevron-down"
+                  color: root.foreground
+                }
+                MouseArea {
+                  anchors.fill: parent
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: presetDropdown.open()
+                }
+              }
+
+              Item {
+                x: Style.space(6)
+                width: parent.width - Style.space(12)
+                height: eqColumns.implicitHeight
+
+                ConduitEqColumns {
+                  id: eqColumns
+                  width: parent.width
+                  foreground: root.foreground
+                  fontFamily: root.fontFamily
+                  bands: root.eqState ? root.eqState.bands.map(function(b) {
+                    return { label: root.bandLabel(b.name), db: root.shownDb(b.name, b.db) }
+                  }) : []
+                  onCommitted: function(i, v) { root.setBand(root.eqState.bands[i].name, v) }
+                }
+
+                // The band the keyboard is on; a border while it is held and Up and Down move it.
+                Rectangle {
+                  readonly property int count: eqColumns.bands.length
+                  readonly property int slot: keyCatcher.LayoutMirroring.enabled ? count - 1 - root.cursorBand : root.cursorBand
+                  visible: root.cursorRow === "eq" && count > 0
+                  x: slot * eqColumns.colWidth + Style.space(3)
+                  y: -Style.space(3)
+                  z: -1
+                  width: eqColumns.colWidth - Style.space(6)
+                  height: eqColumns.implicitHeight + Style.space(6)
+                  radius: Style.space(9)
+                  color: Qt.alpha(root.foreground, 0.08)
+                  border.width: root.bandHeld ? 2 : 0
+                  border.color: root.foreground
+                }
+              }
+            }
+          }
+        }
+
+        // What went wrong with the last change, or that another program has the headset.
+        ConduitMessage {
+          width: parent.width
+          text: root.statusText !== "" ? root.statusText : root.busyNotice ? strings.t("status.busy") : ""
+          error: root.statusText !== ""
+          foreground: root.foreground
+          signal: root.urgent
+          fontFamily: root.fontFamily
         }
       }
     }

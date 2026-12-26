@@ -4,6 +4,7 @@ import qs.Commons as Commons
 
 // Pick one of two to four options. A pill-shaped track (ink 6 %) holds the options; the selected one
 // sits on a pill of ink 20 % that slides over in 140 ms. No outlines. A long label widens its own cell.
+// Give it a `width` to fill: the room left over is shared by the options.
 // options: [{ value: "x", label: "Text" }, ...]. Left and Right move the selection while it has focus.
 Item {
   id: root
@@ -20,9 +21,16 @@ Item {
     return -1
   }
   readonly property real inset: Style.space(3)
+  property real wanted: 0
+  function measure() {
+    var w = 0
+    for (var i = 0; i < repeater.count; i++) if (repeater.itemAt(i)) w += repeater.itemAt(i).natural
+    wanted = w
+  }
+  readonly property real spare: Math.max(0, width - 2 * inset - wanted) / Math.max(1, options.length)
 
   implicitHeight: Style.space(36)
-  implicitWidth: row.implicitWidth + 2 * inset
+  implicitWidth: wanted + 2 * inset
   activeFocusOnTab: enabled
   opacity: enabled ? 1 : 0.45
   Accessible.role: Accessible.RadioButton
@@ -35,7 +43,7 @@ Item {
 
   Rectangle {
     id: pill
-    readonly property Item cell: root.selectedIndex >= 0 ? repeater.itemAt(root.selectedIndex) : null
+    readonly property Item cell: root.wanted > 0 && root.selectedIndex >= 0 ? repeater.itemAt(root.selectedIndex) : null
     visible: cell !== null
     y: root.inset
     height: root.height - 2 * root.inset
@@ -60,7 +68,10 @@ Item {
         required property int index
         required property var modelData
         readonly property bool selected: index === root.selectedIndex
-        width: label.implicitWidth + Style.space(32)
+        readonly property real natural: sizer.implicitWidth + Style.space(24)
+        onNaturalChanged: root.measure()
+        Component.onCompleted: root.measure()
+        width: natural + root.spare
         height: row.height
 
         Text {
@@ -68,11 +79,13 @@ Item {
           anchors.centerIn: parent
           textFormat: Text.PlainText
           text: cell.modelData.label
-          color: (cell.selected || area.containsMouse) ? root.foreground : Qt.darker(root.foreground, 1.55)
+          color: (cell.selected || area.containsMouse) ? root.foreground : Qt.tint(Commons.Color.background, Qt.alpha(root.foreground, 0.65))
           font.family: root.fontFamily
           font.pixelSize: Style.font.body
-          font.bold: cell.selected
+          font.weight: cell.selected ? Font.DemiBold : Font.Normal
         }
+        // Measured in the selected weight, so choosing an option moves nothing.
+        Text { id: sizer; visible: false; textFormat: Text.PlainText; text: cell.modelData.label; font.family: root.fontFamily; font.pixelSize: Style.font.body; font.weight: Font.DemiBold }
 
         MouseArea {
           id: area
